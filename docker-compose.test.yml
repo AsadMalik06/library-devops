@@ -1,0 +1,57 @@
+# Temporary copy of the whole application, used only for the Selenium tests.
+name: libraryci
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment: {POSTGRES_USER: library, POSTGRES_PASSWORD: testonly, POSTGRES_DB: library}
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U library -h 127.0.0.1"]
+      interval: 3s
+      retries: 30
+  catalog:
+    image: ${DOCKERHUB_USER:-local}/library-catalog:${IMAGE_TAG:-latest}
+    build: ./services/catalog
+    environment: {DB_PASSWORD: testonly, DB_HOST: postgres}
+    depends_on: {postgres: {condition: service_healthy}}
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request as u; u.urlopen('http://localhost:5001/readyz')"]
+      interval: 3s
+      retries: 30
+  loans:
+    image: ${DOCKERHUB_USER:-local}/library-loans:${IMAGE_TAG:-latest}
+    build: ./services/loans
+    environment: {DB_PASSWORD: testonly, DB_HOST: postgres}
+    depends_on: {catalog: {condition: service_healthy}}
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request as u; u.urlopen('http://localhost:5002/readyz')"]
+      interval: 3s
+      retries: 30
+  web:
+    image: ${DOCKERHUB_USER:-local}/library-web:${IMAGE_TAG:-latest}
+    build: ./services/web
+    depends_on: {loans: {condition: service_healthy}}
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request as u; u.urlopen('http://localhost:5000/healthz')"]
+      interval: 3s
+      retries: 30
+  selenium:
+    image: selenium/standalone-chrome:4.27.0
+    shm_size: 1gb
+    healthcheck:
+      test: ["CMD", "curl", "-fs", "http://localhost:4444/wd/hub/status"]
+      interval: 3s
+      retries: 40
+  tests:
+    image: python:3.12-slim
+    profiles: [test]
+    user: "${HOST_UID:-1000}:${HOST_GID:-1000}"
+    working_dir: /work
+    volumes: [".:/work"]
+    environment:
+      HOME: /tmp
+      BASE_URL: http://web:5000
+      SELENIUM_REMOTE_URL: http://selenium:4444/wd/hub
+    command: >
+      sh -c "pip install --user -q -r tests/functional/requirements.txt &&
+      python -m pytest tests/functional -p no:cacheprovider
+      --junitxml=reports/functional.xml --html=reports/functional.html --self-contained-html"

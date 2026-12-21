@@ -1,0 +1,6 @@
+.venv/
+.home/
+.locust/
+reports/
+results/
+__pycache__/
