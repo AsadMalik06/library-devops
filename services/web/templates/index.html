@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Campus Library</title>
+<style>
+ body{font-family:system-ui,sans-serif;max-width:760px;margin:30px auto;padding:0 16px}
+ h1{color:#14532d} table{width:100%;border-collapse:collapse;margin-bottom:24px}
+ td,th{border:1px solid #ddd;padding:8px;text-align:left} #message{color:#14532d;font-weight:600}
+</style>
+</head>
+<body>
+<h1>Campus Library</h1>
+<p>Version: <span id="version">{{ version }}</span></p>
+{% if message %}<p id="message">{{ message }}</p>{% endif %}
+{% if error %}<p id="error">{{ error }}</p>{% endif %}
+<h2>Books</h2>
+<table id="books">
+ <tr><th>Title</th><th>Author</th><th>Free copies</th></tr>
+ {% for b in books %}
+ <tr><td>{{ b.title }}</td><td>{{ b.author }}</td><td id="copies-{{ b.id }}">{{ b.available }}</td></tr>
+ {% endfor %}
+</table>
+<h2>Borrow a book</h2>
+<form method="post" action="/borrow">
+ <input id="student" name="student" placeholder="Your name" required>
+ <select id="book" name="book_id">
+  {% for b in books %}<option value="{{ b.id }}">{{ b.title }}</option>{% endfor %}
+ </select>
+ <button id="borrow">Borrow</button>
+</form>
+<h2>Books on loan</h2>
+<table id="loans">
+ <tr><th>Student</th><th>Book</th><th></th></tr>
+ {% for l in loans %}
+ <tr><td>{{ l.student }}</td><td>{{ titles.get(l.book_id) }}</td>
+  <td><form method="post" action="/return/{{ l.id }}"><button class="return">Return</button></form></td></tr>
+ {% endfor %}
+</table>
+</body>
+</html>
