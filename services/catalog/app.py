@@ -52,7 +52,7 @@ def create_app():
 
     @app.post("/books/<int:book_id>/reserve")
     def reserve(book_id):
-        return change_copies(book_id, -1)
+        return change_copies(book_id, 1)
 
     @app.post("/books/<int:book_id>/release")
     def release(book_id):
