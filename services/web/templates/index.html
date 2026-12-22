@@ -21,7 +21,7 @@
  <tr><td>{{ b.title }}</td><td>{{ b.author }}</td><td id="copies-{{ b.id }}">{{ b.available }}</td></tr>
  {% endfor %}
 </table>
-<h2>Borrow a book</h2>
+<h2>Borrow MANY book</h2>
 <form method="post" action="/borrow">
  <input id="student" name="student" placeholder="Your name" required>
  <select id="book" name="book_id">
